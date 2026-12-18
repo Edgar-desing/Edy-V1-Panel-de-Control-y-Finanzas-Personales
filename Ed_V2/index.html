@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#08090c">
+    <title>Edy V1 — Control de proyecto</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="js/app.js" defer></script>
+</head>
+<body>
+<!-- Pantalla de PIN -->
+<div id="pin-screen" class="pin-overlay">
+    <div class="pin-box">
+        <img src="image_fa3208.jpg" alt="Logo EA" class="pin-logo">
+        <h2>ACCESO RESTRINGIDO</h2>
+        <p>Ingresa tu PIN de seguridad</p>
+        <input type="password" id="pin-input" maxlength="6" placeholder="******">
+        <button class="btn btn-gold" id="pin-submit">ENTRAR</button>
+        <div id="pin-error" class="hidden">PIN incorrecto.</div>
+    </div>
+</div>
+
+<div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+        <a class="brand" href="#" data-view="dashboard">
+            <img src="image_fa3208.jpg" class="brand-mark" alt="Logo"><span>EDY<span class="brand-light"> / V1</span></span>
+        </a>
+        <div class="side-caption">CENTRO DE CONTROL</div>
+        <nav class="side-nav">
+            <button class="nav-item active" data-view="dashboard">▦ &nbsp; Resumen <span class="nav-arrow">›</span></button>
+            <button class="nav-item" data-view="inventario">▤ &nbsp; Inventario</button>
+            <button class="nav-item" data-view="finanzas">◈ &nbsp; Finanzas</button>
+            <button class="nav-item" data-view="metas">◎ &nbsp; Mis metas</button>
+            <button class="nav-item" data-view="cuentas">🏛 &nbsp; Cuentas</button>
+            <button class="nav-item" data-view="movimientos">↗ &nbsp; Movimientos</button>
+        </nav>
+        <div class="sidebar-bottom">
+            <div class="side-caption">PROYECTO PERSONAL</div>
+            <div class="side-project"><i class="status-dot"></i> En construcción</div>
+            <p class="sidebar-note">Cada movimiento cuenta.<br>Un paso más cerca.</p>
+        </div>
+    </aside>
+
+    <main class="main-area">
+        <header class="topbar">
+            <button class="mobile-menu" id="menu-btn">☰</button>
+            <div class="breadcrumb">EDY V1 <b>/</b> <strong id="page-label">RESUMEN</strong></div>
+            <div class="topbar-right"><i class="live-dot"></i><span>DATOS LOCALES</span><img src="image_fa3208.jpg" class="avatar" alt="Avatar"></div>
+        </header>
+
+        <header class="hero">
+            <div class="hero-copy">
+                <div class="eyebrow">— MI PROYECTO · MI PROCESO</div>
+                <h1>RUMBO A MIS<br><em>SUEÑOS</em>.</h1>
+                <p>Administra tu capital, impulsa tu negocio y convierte tus objetivos en resultados.</p>
+                <button class="btn btn-gold" data-go="metas">VER MIS METAS ↗</button>
+            </div>
+            <div class="hero-visual">
+                <div class="hero-ring"></div>
+                <strong>00<span>/</span>01</strong><small>CIVIC PROJECT · EST. 2026</small>
+            </div>
+            <div class="hero-index">PROJECT<br><b>EDY</b></div>
+        </header>
+
+        <div class="content-wrap">
+            <!-- VISTA: RESUMEN -->
+            <section class="view-section active" id="dashboard">
+                <div class="section-heading">
+                    <div><div class="eyebrow">VISTA GENERAL</div><h2>Tu progreso, <em>en números.</em></h2></div>
+                    <span class="date-chip" id="today-label"></span>
+                </div>
+                
+                <!-- Accesos rápidos -->
+                <div class="quick-actions">
+                    <div><div class="eyebrow">ACCESOS RÁPIDOS</div><h3>¿Qué vamos a mover hoy?</h3></div>
+                    <button data-go="inventario">＋ Registrar producto</button>
+                    <button data-go="finanzas">↗ Movimiento</button>
+                    <button data-go="cuentas">🏛 Gestionar banco</button>
+                </div>
+
+                <div class="stats-grid">
+                    <article class="stat-card feature">
+                        <div class="stat-top">EFECTIVO DISPONIBLE <b>◈</b></div>
+                        <div class="stat-value" id="dash-cash">$0.00</div>
+                        <div class="stat-foot">Capital libre en mano</div>
+                    </article>
+                    <article class="stat-card">
+                        <div class="stat-top">DINERO EN BANCOS <b>🏛</b></div>
+                        <div class="stat-value" id="dash-bank">$0.00</div>
+                        <div class="stat-foot">Capital guardado en cuentas</div>
+                    </article>
+                    <article class="stat-card">
+                        <div class="stat-top">CAPITAL EN INVENTARIO <b>▤</b></div>
+                        <div class="stat-value" id="dash-stock">$0.00</div>
+                        <div class="stat-foot">Mercancía disponible a costo</div>
+                    </article>
+                    <article class="stat-card">
+                        <div class="stat-top">DINERO EN METAS <b>◎</b></div>
+                        <div class="stat-value" id="dash-reserved">$0.00</div>
+                        <div class="stat-foot">Ahorro apartado para objetivos</div>
+                    </article>
+                </div>
+
+                <div class="dashboard-grid">
+                    <article class="panel">
+                        <div class="panel-heading">
+                            <div><div class="eyebrow">ACTIVIDAD</div><h3>Últimos movimientos</h3></div>
+                            <button class="text-link" data-go="movimientos">Ver historial ↗</button>
+                        </div>
+                        <div id="dashboard-movements" class="movement-list"></div>
+                    </article>
+                    <article class="panel">
+                        <div class="panel-heading">
+                            <div><div class="eyebrow">OBJETIVOS</div><h3>Ruta de objetivos</h3></div>
+                            <button class="text-link" data-go="metas">Ver todas ↗</button>
+                        </div>
+                        <div id="dashboard-goals" class="compact-goals"></div>
+                    </article>
+                </div>
+            </section>
+
+            <!-- VISTA: INVENTARIO -->
+            <section class="view-section" id="inventario">
+                <div class="section-heading">
+                    <div><div class="eyebrow">NEGOCIO DE REVENTA</div><h2>Control de <em>inventario.</em></h2><p class="section-desc">Registra tus productos y controla cada pieza. Dinero 100% separado.</p></div>
+                    <div class="section-counter"><strong id="inventory-count">0</strong> PRODUCTOS</div>
+                </div>
+                <div class="inventory-summary">
+                    <div><span>PIEZAS EN STOCK</span><strong id="inventory-units">0</strong></div>
+                    <div><span>VALOR DE STOCK</span><strong id="inventory-value">$0.00</strong></div>
+                    <div><span>VENTAS ACUMULADAS</span><strong id="inventory-sales">$0.00</strong></div>
+                </div>
+                <article class="panel form-panel">
+                    <div class="panel-heading">
+                        <div><div class="eyebrow">NUEVO REGISTRO</div><h3 id="product-form-title">Agregar producto</h3></div>
+                        <span class="form-tag">01 / INVENTARIO</span>
+                    </div>
+                    <form id="form-inventario" class="form-grid">
+                        <input type="hidden" id="inv-id">
+                        <label class="field wide">Nombre del producto<input id="inv-nombre" required maxlength="70" placeholder="Ej. Audífonos Bluetooth"></label>
+                        <label class="field">Categoría<input id="inv-categoria" maxlength="40" placeholder="Tecnología"></label>
+                        <label class="field">Costo por unidad ($)<input id="inv-costo" type="number" min="0.01" step="0.01" required></label>
+                        <label class="field">Precio de venta ($)<input id="inv-precio" type="number" min="0.01" step="0.01" required></label>
+                        <label class="field">Stock inicial<input id="inv-stock" type="number" min="0" step="1" required></label>
+                        <div class="form-actions">
+                            <button class="btn btn-gold" id="product-submit">GUARDAR PRODUCTO ↗</button>
+                            <button class="btn btn-quiet hidden" type="button" id="cancel-edit">CANCELAR</button>
+                        </div>
+                    </form>
+                </article>
+                <article class="panel table-panel">
+                    <div class="panel-heading">
+                        <div><div class="eyebrow">REGISTRO ACTUAL</div><h3>Mis productos</h3></div>
+                        <input class="search-input" id="inventory-search" placeholder="Buscar producto...">
+                    </div>
+                    <div class="table-scroll">
+                        <table>
+                            <thead><tr><th>PRODUCTO</th><th>STOCK</th><th>VENDIDOS</th><th>COSTO</th><th>PRECIO</th><th>GANANCIA/U.</th><th>ACCIONES</th></tr></thead>
+                            <tbody id="tabla-inventario"></tbody>
+                        </table>
+                    </div>
+                    <div id="inventory-empty" class="empty-state">Aún no registras productos.</div>
+                </article>
+            </section>
+
+            <!-- VISTA: FINANZAS -->
+            <section class="view-section" id="finanzas">
+                <div class="section-heading">
+                    <div><div class="eyebrow">CONTROL DE CAPITAL</div><h2>Tus finanzas, <em>bajo control.</em></h2><p class="section-desc">Registra tus ingresos extra y gastos manuales en tu Efectivo.</p></div>
+                </div>
+                <div class="finance-grid">
+                    <article class="stat-card">
+                        <div class="stat-top">DINERO DISPONIBLE</div>
+                        <div class="stat-value" id="fin-cash">$0.00</div>
+                        <div class="stat-foot">Efectivo en mano</div>
+                    </article>
+                    <article class="stat-card">
+                        <div class="stat-top">DINERO EN BANCOS</div>
+                        <div class="stat-value" id="fin-bank">$0.00</div>
+                        <div class="stat-foot">Capital en cuentas</div>
+                    </article>
+                    <article class="stat-card">
+                        <div class="stat-top">DINERO EN METAS</div>
+                        <div class="stat-value" id="fin-reserved">$0.00</div>
+                        <div class="stat-foot">Ahorro apartado</div>
+                    </article>
+                </div>
+                <article class="panel form-panel">
+                    <div class="panel-heading">
+                        <div><div class="eyebrow">REGISTRO MANUAL</div><h3>Registrar ingreso o gasto en efectivo</h3></div>
+                        <span class="form-tag">02 / FINANZAS</span>
+                    </div>
+                    <form id="form-finanzas" class="form-grid">
+                        <label class="field">Tipo
+                            <select id="fin-tipo"><option value="ingreso">Ingreso extra</option><option value="gasto">Gasto externo</option></select>
+                        </label>
+                        <label class="field">Monto ($)<input id="fin-monto" type="number" min="0.01" step="0.01" required></label>
+                        <label class="field wide">Descripción<input id="fin-desc" required maxlength="100" placeholder="Ej. Pago de trabajo extra"></label>
+                        <div class="form-actions"><button class="btn btn-gold">REGISTRAR EN EFECTIVO ↗</button></div>
+                    </form>
+                </article>
+            </section>
+
+            <!-- VISTA: CUENTAS BANCARIAS -->
+            <section class="view-section" id="cuentas">
+                <div class="section-heading">
+                    <div><div class="eyebrow">BANCOS Y TARJETAS</div><h2>Cuentas <em>representativas.</em></h2><p class="section-desc">Gestiona el capital guardado en bancos. Este dinero es 100% independiente.</p></div>
+                    <div class="section-counter"><strong id="bank-total">$0.00</strong> TOTAL BANCOS</div>
+                </div>
+                
+                <article class="panel form-panel">
+                    <div class="panel-heading">
+                        <div><div class="eyebrow">NUEVA CUENTA</div><h3>Agregar cuenta bancaria</h3></div>
+                        <span class="form-tag">BANCOS</span>
+                    </div>
+                    <form id="form-cuentas" class="form-grid">
+                        <label class="field wide">Nombre del banco / cuenta<input id="cuenta-nombre" required maxlength="70" placeholder="Ej. BBVA, Nu, Spin..."></label>
+                        <label class="field">Saldo actual ($)<input id="cuenta-saldo" type="number" min="0" step="0.01" required></label>
+                        <div class="form-actions"><button class="btn btn-gold">CREAR CUENTA ↗</button></div>
+                    </form>
+                </article>
+                
+                <div id="lista-cuentas" class="accounts-grid"></div>
+                <div id="accounts-empty" class="empty-state panel">No tienes cuentas bancarias registradas.</div>
+            </section>
+
+            <!-- VISTA: METAS -->
+            <section class="view-section" id="metas">
+                <div class="section-heading">
+                    <div><div class="eyebrow">OBJETIVOS PERSONALES</div><h2>El siguiente paso <em>es tuyo.</em></h2><p class="section-desc">Cada aportación acerca tus planes a la realidad.</p></div>
+                    <div class="section-counter"><strong id="goals-count">0</strong> METAS</div>
+                </div>
+                <article class="panel form-panel">
+                    <div class="panel-heading">
+                        <div><div class="eyebrow">NUEVO OBJETIVO</div><h3>Crear una meta</h3></div>
+                        <span class="form-tag">03 / OBJETIVOS</span>
+                    </div>
+                    <form id="form-metas" class="form-grid">
+                        <label class="field wide">Nombre de la meta<input id="meta-nombre" required maxlength="70" placeholder="Ej. Civic SiR"></label>
+                        <label class="field">Cantidad objetivo ($)<input id="meta-objetivo" type="number" min="0.01" step="0.01" required></label>
+                        <div class="form-actions"><button class="btn btn-gold">CREAR META ↗</button></div>
+                    </form>
+                </article>
+                <div id="lista-metas" class="goals-grid"></div>
+                <div id="goals-empty" class="empty-state panel">Todavía no hay metas. Define tu primer objetivo.</div>
+            </section>
+
+            <!-- VISTA: MOVIMIENTOS -->
+            <section class="view-section" id="movimientos">
+                <div class="section-heading">
+                    <div><div class="eyebrow">TRAZABILIDAD</div><h2>Historial de <em>movimientos.</em></h2><p class="section-desc">Consulta las operaciones registradas.</p></div>
+                </div>
+                <article class="panel table-panel">
+                    <div class="panel-heading">
+                        <div><div class="eyebrow">REGISTRO COMPLETO</div><h3>Actividad financiera</h3></div>
+                        <select class="filter-select" id="movement-filter">
+                            <option value="todos">Todos</option>
+                            <option value="venta">Ventas</option>
+                            <option value="compra">Compras</option>
+                            <option value="ingreso">Ingresos / Depósitos</option>
+                            <option value="gasto">Gastos / Retiros</option>
+                            <option value="aporte">Aportaciones a metas</option>
+                        </select>
+                    </div>
+                    <div class="table-scroll">
+                        <table>
+                            <thead><tr><th>FECHA</th><th>TIPO</th><th>DESCRIPCIÓN</th><th>MONTO</th></tr></thead>
+                            <tbody id="tabla-movimientos"></tbody>
+                        </table>
+                    </div>
+                    <div id="movements-empty" class="empty-state">No hay movimientos para mostrar.</div>
+                </article>
+            </section>
+
+        </div>
+    </main>
+</div>
+
+<!-- Modal General -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="modal-backdrop hidden" id="modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true">
+        <div class="modal-top"><span class="eyebrow">CONFIRMAR OPERACIÓN</span><button id="modal-close">×</button></div>
+        <h3 id="modal-title">Registrar operación</h3>
+        <p id="modal-description"></p>
+        <label class="field"><span id="modal-label">Cantidad</span><input id="modal-value" type="number" min="1" step="1"></label>
+        <div class="modal-actions">
+            <button class="btn btn-quiet" id="modal-cancel">CANCELAR</button>
+            <button class="btn btn-gold" id="modal-confirm">CONFIRMAR</button>
+        </div>
+    </div>
+</div>
+</body>
+</html>
