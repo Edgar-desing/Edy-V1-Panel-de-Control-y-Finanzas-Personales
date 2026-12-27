@@ -77,7 +77,7 @@ $('#form-inventario').addEventListener('submit', e => {
     let id = $('#inv-id').value, nombre = $('#inv-nombre').value.trim(), categoria = $('#inv-categoria').value.trim()||'General', costo = Number($('#inv-costo').value), precio = Number($('#inv-precio').value), cantidad = Number($('#inv-stock').value);
     if (!nombre || costo <= 0 || precio <= 0 || !Number.isInteger(cantidad) || cantidad < 0) return toast('Revisa los datos del producto.');
     if (id) {
-        let p = data.inventario.find(x => String(x.id) === id);
+        let p = data.inventario.find(x => String(x.id) === String(id));
         if (!p) return;
         let diff = cantidad - (+p.stock || 0), cost = diff * costo;
         if (diff > 0 && cost > data.efectivo) return toast('No hay efectivo suficiente para aumentar el stock.');
@@ -112,8 +112,8 @@ $('#tabla-inventario').addEventListener('click', e => {
     if (act === 'stock') modal('Agregar mercancía', 'Se descontará del efectivo disponible.', 'Piezas', 1, n => restock(id, n));
     if (act === 'edit') editProduct(id);
     if (act === 'delete') {
-        let p = data.inventario.find(x => String(x.id) === id);
-        if (p && confirm(`¿Eliminar ${p.nombre}? El efectivo y el historial no cambian.`)) { data.inventario = data.inventario.filter(x => String(x.id) !== id); save('Producto eliminado.'); }
+        let p = data.inventario.find(x => String(x.id) === String(id));
+        if (p && confirm(`¿Eliminar ${p.nombre}? El efectivo y el historial no cambian.`)) { data.inventario = data.inventario.filter(x => String(x.id) !== String(id)); save('Producto eliminado.'); }
     }
 });
 $('#inventory-search').addEventListener('input', renderInventory);
@@ -153,9 +153,9 @@ $('#lista-cuentas').addEventListener('click', e => {
     if (b.dataset.action === 'deposit') modal('Depositar a cuenta', 'Suma dinero representativo a este banco.', 'Monto $', .01, n => transferBank(id, n, 'deposit'), '.01');
     if (b.dataset.action === 'withdraw') modal('Retirar de cuenta', 'Resta dinero representativo de este banco.', 'Monto $', .01, n => transferBank(id, n, 'withdraw'), '.01');
     if (b.dataset.action === 'delete') {
-        let c = data.cuentas.find(x => String(x.id) === id);
+        let c = data.cuentas.find(x => String(x.id) === String(id));
         if (c && confirm(`¿Eliminar ${c.nombre} con ${money(c.saldo)}?`)) {
-            data.cuentas = data.cuentas.filter(x => String(x.id) !== id);
+            data.cuentas = data.cuentas.filter(x => String(x.id) !== String(id));
             save('Cuenta eliminada.');
         }
     }
@@ -211,10 +211,10 @@ $('#lista-metas').addEventListener('click', e => {
     }
     if (b.dataset.action === 'withdraw') modal('Retirar de tu meta', 'El dinero regresará a tu EFECTIVO disponible.', 'Monto $', .01, n => withdraw(id, n), '.01');
     if (b.dataset.action === 'delete') {
-        let g = data.metas.find(x => String(x.id) === id);
+        let g = data.metas.find(x => String(x.id) === String(id));
         if (g && confirm(`¿Eliminar ${g.nombre}? Su ahorro regresa a efectivo.`)) {
             let amount = +g.aportado||0; data.efectivo += amount; data.reservado = Math.max(0, data.reservado - amount);
-            data.metas = data.metas.filter(x => String(x.id) !== id);
+            data.metas = data.metas.filter(x => String(x.id) !== String(id));
             movement('retiro', `Cierre de meta: ${g.nombre}`, amount); save('Meta eliminada.');
         }
     }
@@ -248,7 +248,7 @@ $('#modal-confirm').onclick = () => {
 };
 $('#modal-value').addEventListener('keydown', e => { if (e.key === 'Enter') $('#modal-confirm').click(); });
 
-// Función Deshacer Movimiento
+// Función Deshacer Movimiento (CORREGIDA PARA IDs)
 window.undoMovement = function(movId) {
     let idx = data.movimientos.findIndex(x => String(x.id) === String(movId));
     if (idx === -1) return;
@@ -260,30 +260,30 @@ window.undoMovement = function(movId) {
 
     try {
         if (p.action === 'inv_create') {
-            data.inventario = data.inventario.filter(x => x.id !== p.id);
+            data.inventario = data.inventario.filter(x => String(x.id) !== String(p.id));
         } else if (p.action === 'inv_buy') {
-            let it = data.inventario.find(x => x.id === p.id);
+            let it = data.inventario.find(x => String(x.id) === String(p.id));
             if (it) it.stock -= p.q;
             data.efectivo += p.cost;
         } else if (p.action === 'inv_adj') {
-            let it = data.inventario.find(x => x.id === p.id);
+            let it = data.inventario.find(x => String(x.id) === String(p.id));
             if (it) it.stock += p.diff;
             data.efectivo -= p.refund;
         } else if (p.action === 'inv_sell') {
-            let it = data.inventario.find(x => x.id === p.id);
+            let it = data.inventario.find(x => String(x.id) === String(p.id));
             if (it) { it.stock += p.q; it.vendidos -= p.q; }
             data.efectivo -= p.amount;
         } else if (p.action === 'fin_mov') {
             data.efectivo += (p.type === 'ingreso' ? -p.amount : p.amount);
         } else if (p.action === 'cuenta_create') {
-            data.cuentas = data.cuentas.filter(x => x.id !== p.id);
+            data.cuentas = data.cuentas.filter(x => String(x.id) !== String(p.id));
         } else if (p.action === 'bank_mov') {
-            let c = data.cuentas.find(x => x.id === p.id);
+            let c = data.cuentas.find(x => String(x.id) === String(p.id));
             if (c) c.saldo += (p.type === 'deposit' ? -p.amount : p.amount);
         } else if (p.action === 'meta_create') {
-            data.metas = data.metas.filter(x => x.id !== p.id);
+            data.metas = data.metas.filter(x => String(x.id) !== String(p.id));
         } else if (p.action === 'meta_aporte') {
-            let g = data.metas.find(x => x.id === p.metaId);
+            let g = data.metas.find(x => String(x.id) === String(p.metaId)); // <--- AQUÍ ESTABA EL DETALLE
             if (g) g.aportado -= p.amount;
             data.reservado = Math.max(0, data.reservado - p.amount);
             
@@ -293,7 +293,7 @@ window.undoMovement = function(movId) {
                 if (c) c.saldo += p.amount;
             }
         } else if (p.action === 'meta_retiro') {
-            let g = data.metas.find(x => x.id === p.metaId);
+            let g = data.metas.find(x => String(x.id) === String(p.metaId));
             if (g) g.aportado += p.amount;
             data.reservado += p.amount;
             data.efectivo -= p.amount;
