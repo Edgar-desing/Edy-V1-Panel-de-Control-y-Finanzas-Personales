@@ -38,7 +38,11 @@ function load() {
 let data = load(), modalCallback = null, toastTimer;
 function save(msg) { localStorage.setItem(KEY, JSON.stringify(data)); render(); if(msg) toast(msg); }
 function toast(msg) { const e=$('#toast'); e.textContent=msg; e.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>e.classList.remove('show'),2400); }
-function movement(tipo, descripcion, monto) { data.movimientos.unshift({ id: Date.now()+Math.random(), tipo, descripcion, monto: Number(monto), fecha: new Date().toISOString() }); }
+
+// Generador de Movimientos (Ahora guarda la huella de la acción "payload" para poder deshacerla)
+function movement(tipo, descripcion, monto, payload = null) {
+    data.movimientos.unshift({ id: Date.now()+Math.random(), tipo, descripcion, monto: Number(monto), fecha: new Date().toISOString(), payload });
+}
 
 const stockValue = () => data.inventario.reduce((s, p) => s + (+p.costo||0) * (+p.stock||0), 0);
 const bankValue = () => data.cuentas.reduce((s, c) => s + (+c.saldo||0), 0);
@@ -52,6 +56,11 @@ function go(id) {
     $$('.nav-item').forEach(x => x.classList.toggle('active', x.dataset.view === id));
     $('#page-label').textContent = ({ dashboard: 'RESUMEN', inventario: 'INVENTARIO', finanzas: 'FINANZAS', metas: 'MIS METAS', cuentas: 'CUENTAS', movimientos: 'MOVIMIENTOS' })[id];
     $('#sidebar').classList.remove('open');
+    
+    // El Hero Header solo se muestra si estamos en el Resumen (Dashboard)
+    let hero = $('#main-hero');
+    if (hero) hero.style.display = (id === 'dashboard') ? 'flex' : 'none';
+    
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -71,14 +80,17 @@ $('#form-inventario').addEventListener('submit', e => {
         let p = data.inventario.find(x => String(x.id) === id);
         if (!p) return;
         let diff = cantidad - (+p.stock || 0), cost = diff * costo;
-        if (diff > 0 && cost > data.efectivo) return toast('No hay efectivo suficiente para aumentar el stock. Usa + Stock.');
-        if (diff > 0) { data.efectivo -= cost; movement('compra', `Stock adicional: ${nombre} × ${diff}`, cost); }
-        else if (diff < 0) { let refund = Math.abs(diff) * (+p.costo || costo); data.efectivo += refund; movement('ajuste', `Ajuste de stock: ${nombre}`, refund); }
+        if (diff > 0 && cost > data.efectivo) return toast('No hay efectivo suficiente para aumentar el stock.');
+        
+        if (diff > 0) { data.efectivo -= cost; movement('compra', `Stock adicional: ${nombre} × ${diff}`, cost, { action: 'inv_buy', id: p.id, q: diff, cost }); }
+        else if (diff < 0) { let refund = Math.abs(diff) * (+p.costo || costo); data.efectivo += refund; movement('ajuste', `Ajuste de stock: ${nombre}`, refund, { action: 'inv_adj', id: p.id, diff: Math.abs(diff), refund }); }
+        
         Object.assign(p, { nombre, categoria, costo, precio, stock: cantidad });
         resetProduct(); save('Producto actualizado.');
     } else {
-        data.inventario.push({ id: Date.now(), nombre, categoria, costo, precio, stock: cantidad, vendidos: 0 });
-        movement('registro', `Alta de producto: ${nombre}`, 0);
+        let newId = Date.now();
+        data.inventario.push({ id: newId, nombre, categoria, costo, precio, stock: cantidad, vendidos: 0 });
+        movement('registro', `Alta de producto: ${nombre}`, 0, { action: 'inv_create', id: newId });
         $('#form-inventario').reset(); save('Producto agregado.');
     }
 });
@@ -90,8 +102,8 @@ function editProduct(id) {
     $('#product-form-title').textContent = 'Editar producto'; $('#product-submit').textContent = 'GUARDAR CAMBIOS ↗';
     $('#cancel-edit').classList.remove('hidden'); $('#form-inventario').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
-function sell(id, q) { let p = data.inventario.find(x => String(x.id) === String(id)); if (!p || q < 1 || q > p.stock) return toast('Stock insuficiente.'); p.stock -= q; p.vendidos = (+p.vendidos||0) + q; let amount = p.precio * q; data.efectivo += amount; movement('venta', `Venta: ${p.nombre} × ${q}`, amount); save('Venta registrada.'); }
-function restock(id, q) { let p = data.inventario.find(x => String(x.id) === String(id)); if (!p || q < 1) return; let cost = p.costo * q; if (cost > data.efectivo) return toast(`Necesitas ${money(cost)} en efectivo.`); p.stock += q; data.efectivo -= cost; movement('compra', `Compra stock: ${p.nombre} × ${q}`, cost); save('Compra registrada.'); }
+function sell(id, q) { let p = data.inventario.find(x => String(x.id) === String(id)); if (!p || q < 1 || q > p.stock) return toast('Stock insuficiente.'); p.stock -= q; p.vendidos = (+p.vendidos||0) + q; let amount = p.precio * q; data.efectivo += amount; movement('venta', `Venta: ${p.nombre} × ${q}`, amount, { action: 'inv_sell', id: p.id, q, amount }); save('Venta registrada.'); }
+function restock(id, q) { let p = data.inventario.find(x => String(x.id) === String(id)); if (!p || q < 1) return; let cost = p.costo * q; if (cost > data.efectivo) return toast(`Necesitas ${money(cost)} en efectivo.`); p.stock += q; data.efectivo -= cost; movement('compra', `Compra stock: ${p.nombre} × ${q}`, cost, { action: 'inv_buy', id: p.id, q, cost }); save('Compra registrada.'); }
 
 $('#tabla-inventario').addEventListener('click', e => {
     let b = e.target.closest('[data-action]'); if (!b) return;
@@ -113,7 +125,7 @@ $('#form-finanzas').addEventListener('submit', e => {
     if (!desc || monto <= 0) return toast('Datos inválidos.');
     if (tipo === 'gasto' && monto > data.efectivo) return toast('Efectivo insuficiente.');
     data.efectivo += tipo === 'ingreso' ? monto : -monto;
-    movement(tipo, `(Efectivo) ${desc}`, monto);
+    movement(tipo, `(Efectivo) ${desc}`, monto, { action: 'fin_mov', type: tipo, amount: monto });
     $('#form-finanzas').reset(); save('Movimiento en efectivo registrado.');
 });
 
@@ -122,8 +134,9 @@ $('#form-cuentas').addEventListener('submit', e => {
     e.preventDefault();
     let nombre = $('#cuenta-nombre').value.trim(), saldo = Number($('#cuenta-saldo').value);
     if (!nombre || isNaN(saldo) || saldo < 0) return toast('Ingresa nombre y saldo válido.');
-    data.cuentas.push({ id: Date.now(), nombre, saldo });
-    movement('ingreso', `Alta cuenta bancaria: ${nombre}`, saldo);
+    let newId = Date.now();
+    data.cuentas.push({ id: newId, nombre, saldo });
+    movement('ingreso', `Alta cuenta bancaria: ${nombre}`, saldo, { action: 'cuenta_create', id: newId });
     $('#form-cuentas').reset(); save('Cuenta guardada.');
 });
 function transferBank(id, n, type) {
@@ -131,7 +144,7 @@ function transferBank(id, n, type) {
     if(!c || n <= 0) return;
     if (type === 'withdraw' && n > c.saldo) return toast('Saldo insuficiente en el banco.');
     c.saldo += type === 'deposit' ? n : -n;
-    movement(type === 'deposit' ? 'ingreso' : 'gasto', `${type === 'deposit' ? 'Depósito a' : 'Retiro de'} ${c.nombre}`, n);
+    movement(type === 'deposit' ? 'ingreso' : 'gasto', `${type === 'deposit' ? 'Depósito a' : 'Retiro de'} ${c.nombre}`, n, { action: 'bank_mov', id: c.id, type, amount: n });
     save(type === 'deposit' ? 'Depósito exitoso.' : 'Retiro exitoso.');
 }
 $('#lista-cuentas').addEventListener('click', e => {
@@ -153,24 +166,50 @@ $('#form-metas').addEventListener('submit', e => {
     e.preventDefault();
     let nombre = $('#meta-nombre').value.trim(), objetivo = Number($('#meta-objetivo').value);
     if (!nombre || objetivo <= 0) return toast('Datos inválidos.');
-    data.metas.push({ id: Date.now(), nombre, objetivo, aportado: 0 });
+    let newId = Date.now();
+    data.metas.push({ id: newId, nombre, objetivo, aportado: 0 });
+    movement('registro', `Meta creada: ${nombre}`, 0, { action: 'meta_create', id: newId });
     $('#form-metas').reset(); save('Meta creada.');
 });
-function contribute(id, n) {
+function contribute(id, n, source) {
     let g = data.metas.find(x => String(x.id) === String(id));
-    if (!g || n <= 0) return; if (n > data.efectivo) return toast('No tienes suficiente efectivo libre.');
-    g.aportado = (+g.aportado||0) + n; data.efectivo -= n; data.reservado += n;
-    movement('aporte', `Aportación: ${g.nombre}`, n); save('Aportación registrada.');
+    if (!g || n <= 0) return;
+    let payload = { action: 'meta_aporte', metaId: id, amount: n, source: source };
+    
+    if (source === 'efectivo') {
+        if (n > data.efectivo) return toast('Efectivo insuficiente.');
+        data.efectivo -= n;
+    } else if (source && source.startsWith('bank_')) {
+        let bId = source.split('_')[1];
+        let c = data.cuentas.find(x => String(x.id) === String(bId));
+        if (!c || n > c.saldo) return toast('Saldo en el banco insuficiente.');
+        c.saldo -= n;
+        payload.bankId = bId;
+    } // Si es externo, no descuenta nada
+    
+    g.aportado = (+g.aportado||0) + n;
+    data.reservado += n;
+    movement('aporte', `Aportación a ${g.nombre}`, n, payload); 
+    save('Aportación registrada.');
 }
 function withdraw(id, n) {
     let g = data.metas.find(x => String(x.id) === String(id));
     if (!g || n <= 0) return; if (n > g.aportado) return toast('Excede lo aportado.');
-    g.aportado -= n; data.reservado = Math.max(0, data.reservado - n); data.efectivo += n;
-    movement('retiro', `Retiro de meta: ${g.nombre}`, n); save('Dinero devuelto a efectivo.');
+    g.aportado -= n; data.reservado = Math.max(0, data.reservado - n); data.efectivo += n; // Por defecto retira hacia Efectivo
+    movement('retiro', `Retiro de meta: ${g.nombre}`, n, { action: 'meta_retiro', metaId: g.id, amount: n }); 
+    save('Dinero devuelto a efectivo.');
 }
 $('#lista-metas').addEventListener('click', e => {
     let b = e.target.closest('[data-action]'); if (!b) return; let id = b.dataset.id;
-    if (b.dataset.action === 'contribute') modal('Aportar a tu meta', 'El dinero pasará del EFECTIVO al ahorro reservado.', 'Monto $', .01, n => contribute(id, n), '.01');
+    if (b.dataset.action === 'contribute') {
+        // Generar lista de opciones de origen de fondos
+        let opts = [
+            { value: 'efectivo', text: `Efectivo (${money(data.efectivo)})` },
+            { value: 'externo', text: 'Movimiento Externo (Dinero nuevo)' },
+            ...data.cuentas.map(c => ({ value: `bank_${c.id}`, text: `${c.nombre} (${money(c.saldo)})` }))
+        ];
+        modal('Aportar a tu meta', 'Selecciona de dónde tomarás el dinero para esta meta.', 'Monto $', .01, (n, src) => contribute(id, n, src), '.01', opts);
+    }
     if (b.dataset.action === 'withdraw') modal('Retirar de tu meta', 'El dinero regresará a tu EFECTIVO disponible.', 'Monto $', .01, n => withdraw(id, n), '.01');
     if (b.dataset.action === 'delete') {
         let g = data.metas.find(x => String(x.id) === id);
@@ -183,8 +222,20 @@ $('#lista-metas').addEventListener('click', e => {
 });
 
 // Modales
-function modal(title, desc, label, min, callback, step='1') {
-    modalCallback = callback; $('#modal-title').textContent = title; $('#modal-description').textContent = desc; $('#modal-label').textContent = label; $('#modal-value').min = min; $('#modal-value').step = step; $('#modal-value').value = '';
+function modal(title, desc, label, min, callback, step='1', options = null) {
+    modalCallback = callback; 
+    $('#modal-title').textContent = title; $('#modal-description').textContent = desc; 
+    $('#modal-label').textContent = label; $('#modal-value').min = min; $('#modal-value').step = step; $('#modal-value').value = '';
+    
+    // Configurar Selector de Opciones si existen (Para Metas)
+    let selCont = $('#modal-select-container'), sel = $('#modal-select');
+    if (options) {
+        sel.innerHTML = options.map(o => `<option value="${o.value}">${o.text}</option>`).join('');
+        selCont.classList.remove('hidden');
+    } else {
+        selCont.classList.add('hidden');
+    }
+
     $('#modal-backdrop').classList.remove('hidden'); $('#modal-value').focus();
 }
 function closeModal() { $('#modal-backdrop').classList.add('hidden'); modalCallback = null; }
@@ -193,9 +244,68 @@ $('#modal-backdrop').addEventListener('click', e => { if (e.target.id === 'modal
 $('#modal-confirm').onclick = () => {
     let n = Number($('#modal-value').value);
     if (!Number.isFinite(n) || n < Number($('#modal-value').min)) return toast('Ingresa una cantidad válida.');
-    let cb = modalCallback; closeModal(); if (cb) cb(n);
+    let cb = modalCallback;
+    let opt = !$('#modal-select-container').classList.contains('hidden') ? $('#modal-select').value : null;
+    closeModal(); if (cb) cb(n, opt);
 };
 $('#modal-value').addEventListener('keydown', e => { if (e.key === 'Enter') $('#modal-confirm').click(); });
+
+// Función Global para Deshacer un Movimiento
+window.undoMovement = function(movId) {
+    let idx = data.movimientos.findIndex(x => String(x.id) === String(movId));
+    if (idx === -1) return;
+    let m = data.movimientos[idx];
+    let p = m.payload;
+
+    if (!confirm(`¿Estás seguro de deshacer: "${m.descripcion}"?`)) return;
+    if (!p) return toast('Este es un movimiento antiguo sin soporte para deshacer.');
+
+    try {
+        if (p.action === 'inv_create') {
+            data.inventario = data.inventario.filter(x => x.id !== p.id);
+        } else if (p.action === 'inv_buy') {
+            let it = data.inventario.find(x => x.id === p.id);
+            if (it) it.stock -= p.q;
+            data.efectivo += p.cost;
+        } else if (p.action === 'inv_adj') {
+            let it = data.inventario.find(x => x.id === p.id);
+            if (it) it.stock += p.diff;
+            data.efectivo -= p.refund;
+        } else if (p.action === 'inv_sell') {
+            let it = data.inventario.find(x => x.id === p.id);
+            if (it) { it.stock += p.q; it.vendidos -= p.q; }
+            data.efectivo -= p.amount;
+        } else if (p.action === 'fin_mov') {
+            data.efectivo += (p.type === 'ingreso' ? -p.amount : p.amount);
+        } else if (p.action === 'cuenta_create') {
+            data.cuentas = data.cuentas.filter(x => x.id !== p.id);
+        } else if (p.action === 'bank_mov') {
+            let c = data.cuentas.find(x => x.id === p.id);
+            if (c) c.saldo += (p.type === 'deposit' ? -p.amount : p.amount);
+        } else if (p.action === 'meta_create') {
+            data.metas = data.metas.filter(x => x.id !== p.id);
+        } else if (p.action === 'meta_aporte') {
+            let g = data.metas.find(x => x.id === p.metaId);
+            if (g) g.aportado -= p.amount;
+            data.reservado = Math.max(0, data.reservado - p.amount);
+            
+            if (p.source === 'efectivo') data.efectivo += p.amount;
+            else if (p.source && p.source.startsWith('bank_')) {
+                let c = data.cuentas.find(x => String(x.id) === String(p.bankId));
+                if (c) c.saldo += p.amount;
+            }
+        } else if (p.action === 'meta_retiro') {
+            let g = data.metas.find(x => x.id === p.metaId);
+            if (g) g.aportado += p.amount;
+            data.reservado += p.amount;
+            data.efectivo -= p.amount;
+        }
+    } catch (e) { return toast('Hubo un error al deshacer.'); }
+
+    data.movimientos.splice(idx, 1);
+    save('Movimiento deshecho. Valores revertidos.');
+};
+
 
 // Renders
 function renderInventory() {
@@ -239,10 +349,20 @@ const inTypes = ['venta', 'ingreso', 'retiro', 'ajuste'];
 function amountText(m) { return `${inTypes.includes(m.tipo) ? '+' : ['compra', 'gasto', 'aporte'].includes(m.tipo) ? '−' : ''}${money(m.monto)}`; }
 function renderMovements() {
     let filter = $('#movement-filter').value, arr = data.movimientos.filter(m => filter === 'todos' || m.tipo === filter);
-    $('#tabla-movimientos').innerHTML = arr.map(m => `<tr><td>${dateFmt(m.fecha)}</td><td>${esc(m.tipo).toUpperCase()}</td><td>${esc(m.descripcion)}</td><td class="${inTypes.includes(m.tipo) ? 'amount-in' : 'amount-out'}">${amountText(m)}</td></tr>`).join('');
+    
+    // Aquí se agregó la columna para Deshacer
+    $('#tabla-movimientos').innerHTML = arr.map(m => `<tr><td>${dateFmt(m.fecha)}</td><td>${esc(m.tipo).toUpperCase()}</td><td>${esc(m.descripcion)}</td><td class="${inTypes.includes(m.tipo) ? 'amount-in' : 'amount-out'}">${amountText(m)}</td><td><button class="mini-btn danger" data-action="undo" data-id="${m.id}">Deshacer</button></td></tr>`).join('');
+    
     $('#movements-empty').classList.toggle('hidden', arr.length > 0);
     $('#dashboard-movements').innerHTML = data.movimientos.slice(0, 5).map(m => `<div class="movement-row"><span class="movement-icon">${({ venta: '↗', compra: '▤', ingreso: '+', gasto: '−', aporte: '◎', retiro: '↙' }[m.tipo] || '•')}</span><div class="movement-info"><strong>${esc(m.descripcion)}</strong><small>${dateFmt(m.fecha)} · ${esc(m.tipo)}</small></div><span class="movement-amount ${inTypes.includes(m.tipo) ? 'amount-in' : 'amount-out'}">${amountText(m)}</span></div>`).join('') || '<div class="empty-state">Todavía no hay movimientos.</div>';
 }
+
+// Evento click de la tabla de movimientos para deshacer
+$('#tabla-movimientos').addEventListener('click', e => {
+    let b = e.target.closest('[data-action="undo"]');
+    if(b) undoMovement(b.dataset.id);
+});
+
 $('#movement-filter').onchange = renderMovements;
 
 function render() {
@@ -257,4 +377,5 @@ function render() {
 }
 
 $('#today-label').textContent = new Date().toLocaleDateString('es-MX', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
+go('dashboard'); // Llama el render inicial de vistas
 render();
