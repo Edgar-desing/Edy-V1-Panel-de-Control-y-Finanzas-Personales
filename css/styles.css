@@ -44,7 +44,7 @@ body{background:var(--bg);color:var(--white);font:14px 'DM Sans',Arial,sans-seri
 .topbar-right{font-size:9px;letter-spacing:1px;color:#999; display: flex; align-items: center;}
 .mobile-menu{display:none;background:none;color:white;border:0;font-size:20px;cursor:pointer}
 
-/* Hero Section */
+/* Hero Section (dinámico por JS) */
 .hero{min-height:290px;position:relative;overflow:hidden;padding:50px 5.5%;display:flex;align-items:center;background:linear-gradient(90deg,#08090cf7,#08090cbb 55%,#08090c66),radial-gradient(ellipse at 78% 50%,#25243a,#0b0c10 65%);border-bottom:1px solid var(--line)}
 .hero:after{content:'';position:absolute;right:8%;top:-45%;width:430px;height:430px;border:1px solid #a8893d33;border-radius:50%;box-shadow:0 0 0 35px #a8893d0b,0 0 0 75px #a8893d08}
 .hero-copy{position:relative;z-index:2}
