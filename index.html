@@ -51,7 +51,7 @@
             <div class="topbar-right"><i class="live-dot"></i><span>DATOS LOCALES</span><img src="image_fa3208.jpg" class="avatar" alt="Avatar"></div>
         </header>
 
-        <!-- Este Hero Header ahora se controlará por JavaScript para mostrarse solo en el Dashboard -->
+        <!-- Hero Header dinámico (sólo visible en el Dashboard) -->
         <header class="hero" id="main-hero">
             <div class="hero-copy">
                 <div class="eyebrow">— MI PROYECTO · MI PROCESO</div>
@@ -78,7 +78,7 @@
                 <div class="quick-actions">
                     <div><div class="eyebrow">ACCESOS RÁPIDOS</div><h3>¿Qué vamos a mover hoy?</h3></div>
                     <button data-go="inventario">＋ Registrar producto</button>
-                    <button data-go="finanzas">↗ Movimiento</button>
+                    <button data-go="finanzas">↗ Movimiento manual</button>
                     <button data-go="cuentas">🏛 Gestionar banco</button>
                 </div>
 
@@ -280,7 +280,7 @@
     </main>
 </div>
 
-<!-- Modal General Expandido -->
+<!-- Modal General (Expandido para Selector de Fondos) -->
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="modal-backdrop hidden" id="modal-backdrop">
     <div class="modal" role="dialog" aria-modal="true">
