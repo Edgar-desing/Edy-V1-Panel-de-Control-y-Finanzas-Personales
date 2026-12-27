@@ -39,7 +39,7 @@ let data = load(), modalCallback = null, toastTimer;
 function save(msg) { localStorage.setItem(KEY, JSON.stringify(data)); render(); if(msg) toast(msg); }
 function toast(msg) { const e=$('#toast'); e.textContent=msg; e.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>e.classList.remove('show'),2400); }
 
-// Generador de Movimientos (Ahora guarda la huella de la acción "payload" para poder deshacerla)
+// Generador de Movimientos (Guarda el 'payload' para poder deshacer)
 function movement(tipo, descripcion, monto, payload = null) {
     data.movimientos.unshift({ id: Date.now()+Math.random(), tipo, descripcion, monto: Number(monto), fecha: new Date().toISOString(), payload });
 }
@@ -57,7 +57,7 @@ function go(id) {
     $('#page-label').textContent = ({ dashboard: 'RESUMEN', inventario: 'INVENTARIO', finanzas: 'FINANZAS', metas: 'MIS METAS', cuentas: 'CUENTAS', movimientos: 'MOVIMIENTOS' })[id];
     $('#sidebar').classList.remove('open');
     
-    // El Hero Header solo se muestra si estamos en el Resumen (Dashboard)
+    // Ocultar/Mostrar Hero Dinámico
     let hero = $('#main-hero');
     if (hero) hero.style.display = (id === 'dashboard') ? 'flex' : 'none';
     
@@ -185,7 +185,7 @@ function contribute(id, n, source) {
         if (!c || n > c.saldo) return toast('Saldo en el banco insuficiente.');
         c.saldo -= n;
         payload.bankId = bId;
-    } // Si es externo, no descuenta nada
+    }
     
     g.aportado = (+g.aportado||0) + n;
     data.reservado += n;
@@ -195,14 +195,13 @@ function contribute(id, n, source) {
 function withdraw(id, n) {
     let g = data.metas.find(x => String(x.id) === String(id));
     if (!g || n <= 0) return; if (n > g.aportado) return toast('Excede lo aportado.');
-    g.aportado -= n; data.reservado = Math.max(0, data.reservado - n); data.efectivo += n; // Por defecto retira hacia Efectivo
+    g.aportado -= n; data.reservado = Math.max(0, data.reservado - n); data.efectivo += n; 
     movement('retiro', `Retiro de meta: ${g.nombre}`, n, { action: 'meta_retiro', metaId: g.id, amount: n }); 
     save('Dinero devuelto a efectivo.');
 }
 $('#lista-metas').addEventListener('click', e => {
     let b = e.target.closest('[data-action]'); if (!b) return; let id = b.dataset.id;
     if (b.dataset.action === 'contribute') {
-        // Generar lista de opciones de origen de fondos
         let opts = [
             { value: 'efectivo', text: `Efectivo (${money(data.efectivo)})` },
             { value: 'externo', text: 'Movimiento Externo (Dinero nuevo)' },
@@ -227,7 +226,6 @@ function modal(title, desc, label, min, callback, step='1', options = null) {
     $('#modal-title').textContent = title; $('#modal-description').textContent = desc; 
     $('#modal-label').textContent = label; $('#modal-value').min = min; $('#modal-value').step = step; $('#modal-value').value = '';
     
-    // Configurar Selector de Opciones si existen (Para Metas)
     let selCont = $('#modal-select-container'), sel = $('#modal-select');
     if (options) {
         sel.innerHTML = options.map(o => `<option value="${o.value}">${o.text}</option>`).join('');
@@ -250,7 +248,7 @@ $('#modal-confirm').onclick = () => {
 };
 $('#modal-value').addEventListener('keydown', e => { if (e.key === 'Enter') $('#modal-confirm').click(); });
 
-// Función Global para Deshacer un Movimiento
+// Función Deshacer Movimiento
 window.undoMovement = function(movId) {
     let idx = data.movimientos.findIndex(x => String(x.id) === String(movId));
     if (idx === -1) return;
@@ -306,7 +304,6 @@ window.undoMovement = function(movId) {
     save('Movimiento deshecho. Valores revertidos.');
 };
 
-
 // Renders
 function renderInventory() {
     let q = $('#inventory-search').value.toLowerCase();
@@ -349,15 +346,11 @@ const inTypes = ['venta', 'ingreso', 'retiro', 'ajuste'];
 function amountText(m) { return `${inTypes.includes(m.tipo) ? '+' : ['compra', 'gasto', 'aporte'].includes(m.tipo) ? '−' : ''}${money(m.monto)}`; }
 function renderMovements() {
     let filter = $('#movement-filter').value, arr = data.movimientos.filter(m => filter === 'todos' || m.tipo === filter);
-    
-    // Aquí se agregó la columna para Deshacer
     $('#tabla-movimientos').innerHTML = arr.map(m => `<tr><td>${dateFmt(m.fecha)}</td><td>${esc(m.tipo).toUpperCase()}</td><td>${esc(m.descripcion)}</td><td class="${inTypes.includes(m.tipo) ? 'amount-in' : 'amount-out'}">${amountText(m)}</td><td><button class="mini-btn danger" data-action="undo" data-id="${m.id}">Deshacer</button></td></tr>`).join('');
-    
     $('#movements-empty').classList.toggle('hidden', arr.length > 0);
     $('#dashboard-movements').innerHTML = data.movimientos.slice(0, 5).map(m => `<div class="movement-row"><span class="movement-icon">${({ venta: '↗', compra: '▤', ingreso: '+', gasto: '−', aporte: '◎', retiro: '↙' }[m.tipo] || '•')}</span><div class="movement-info"><strong>${esc(m.descripcion)}</strong><small>${dateFmt(m.fecha)} · ${esc(m.tipo)}</small></div><span class="movement-amount ${inTypes.includes(m.tipo) ? 'amount-in' : 'amount-out'}">${amountText(m)}</span></div>`).join('') || '<div class="empty-state">Todavía no hay movimientos.</div>';
 }
 
-// Evento click de la tabla de movimientos para deshacer
 $('#tabla-movimientos').addEventListener('click', e => {
     let b = e.target.closest('[data-action="undo"]');
     if(b) undoMovement(b.dataset.id);
@@ -377,5 +370,5 @@ function render() {
 }
 
 $('#today-label').textContent = new Date().toLocaleDateString('es-MX', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
-go('dashboard'); // Llama el render inicial de vistas
+go('dashboard');
 render();
