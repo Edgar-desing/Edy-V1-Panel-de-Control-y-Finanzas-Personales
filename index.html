@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="theme-color" content="#08090c">
-    <title>Edy V1 — Control de proyecto</title>
+    <title>Edy V1 — Panel de Control y Finanzas Personales</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/styles.css">
@@ -51,7 +51,8 @@
             <div class="topbar-right"><i class="live-dot"></i><span>DATOS LOCALES</span><img src="image_fa3208.jpg" class="avatar" alt="Avatar"></div>
         </header>
 
-        <header class="hero">
+        <!-- Este Hero Header ahora se controlará por JavaScript para mostrarse solo en el Dashboard -->
+        <header class="hero" id="main-hero">
             <div class="hero-copy">
                 <div class="eyebrow">— MI PROYECTO · MI PROCESO</div>
                 <h1>RUMBO A MIS<br><em>SUEÑOS</em>.</h1>
@@ -239,7 +240,7 @@
                         <span class="form-tag">03 / OBJETIVOS</span>
                     </div>
                     <form id="form-metas" class="form-grid">
-                        <label class="field wide">Nombre de la meta<input id="meta-nombre" required maxlength="70" placeholder="Ej. Civic SiR"></label>
+                        <label class="field wide">Nombre de la meta<input id="meta-nombre" required maxlength="70" placeholder="Ej. Viaje o Proyecto"></label>
                         <label class="field">Cantidad objetivo ($)<input id="meta-objetivo" type="number" min="0.01" step="0.01" required></label>
                         <div class="form-actions"><button class="btn btn-gold">CREAR META ↗</button></div>
                     </form>
@@ -251,7 +252,7 @@
             <!-- VISTA: MOVIMIENTOS -->
             <section class="view-section" id="movimientos">
                 <div class="section-heading">
-                    <div><div class="eyebrow">TRAZABILIDAD</div><h2>Historial de <em>movimientos.</em></h2><p class="section-desc">Consulta las operaciones registradas.</p></div>
+                    <div><div class="eyebrow">TRAZABILIDAD</div><h2>Historial de <em>movimientos.</em></h2><p class="section-desc">Consulta las operaciones registradas y revierte acciones recientes.</p></div>
                 </div>
                 <article class="panel table-panel">
                     <div class="panel-heading">
@@ -267,7 +268,7 @@
                     </div>
                     <div class="table-scroll">
                         <table>
-                            <thead><tr><th>FECHA</th><th>TIPO</th><th>DESCRIPCIÓN</th><th>MONTO</th></tr></thead>
+                            <thead><tr><th>FECHA</th><th>TIPO</th><th>DESCRIPCIÓN</th><th>MONTO</th><th>ACCIONES</th></tr></thead>
                             <tbody id="tabla-movimientos"></tbody>
                         </table>
                     </div>
@@ -279,14 +280,24 @@
     </main>
 </div>
 
-<!-- Modal General -->
+<!-- Modal General Expandido -->
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="modal-backdrop hidden" id="modal-backdrop">
     <div class="modal" role="dialog" aria-modal="true">
         <div class="modal-top"><span class="eyebrow">CONFIRMAR OPERACIÓN</span><button id="modal-close">×</button></div>
         <h3 id="modal-title">Registrar operación</h3>
         <p id="modal-description"></p>
-        <label class="field"><span id="modal-label">Cantidad</span><input id="modal-value" type="number" min="1" step="1"></label>
+        
+        <label class="field hidden" id="modal-select-container" style="margin-bottom: 15px;">
+            <span id="modal-select-label">Origen de los fondos</span>
+            <select id="modal-select"></select>
+        </label>
+        
+        <label class="field">
+            <span id="modal-label">Cantidad</span>
+            <input id="modal-value" type="number" min="1" step="1">
+        </label>
+        
         <div class="modal-actions">
             <button class="btn btn-quiet" id="modal-cancel">CANCELAR</button>
             <button class="btn btn-gold" id="modal-confirm">CONFIRMAR</button>
